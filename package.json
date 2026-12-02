@@ -213,7 +213,7 @@
 	},
 	"devDependencies": {
 		"@types/jasmine": "^7.0.0",
-		"@types/node": "^26.6.5",
+		"@types/node": "^26.6.11",
 		"@types/vscode": "^1.140.0",
 		"@vscode/test-electron": "^3.1.0",
 		"esbuild": "^0.28.2",
