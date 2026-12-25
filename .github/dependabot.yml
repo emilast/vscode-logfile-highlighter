@@ -8,6 +8,9 @@ updates:
   open-pull-requests-limit: 10
   target-branch: master
   ignore:
+  # Can't be newer than engines.vscode in package.json, or packaging the extension fails. Update it by hand, together
+  # with engines.vscode, when the extension needs a newer version of VS Code.
+  - dependency-name: "@types/vscode"
   - dependency-name: "@types/node"
     versions:
     - 14.14.24
