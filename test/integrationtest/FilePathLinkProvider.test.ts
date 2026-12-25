@@ -20,6 +20,9 @@ describe('FilePathLinkProvider', () => {
         fs.mkdirSync(path.dirname(target));
         fs.writeFileSync(target, Array.from({ length: 80 }, (_, i) => `// line ${i + 1}`).join('\n'));
 
+        fs.mkdirSync(path.join(tempFolder, 'my app'));
+        fs.writeFileSync(path.join(tempFolder, 'my app', 'a & b (1).ts'), '');
+
         const logFile = path.join(tempFolder, 'run.log');
         fs.writeFileSync(logFile, [
             `2026-11-20 10:00:00 ERROR Failed at ${target}:42`,
@@ -31,6 +34,7 @@ describe('FilePathLinkProvider', () => {
             '2026-11-20 10:00:06 INFO  Bare name app.ts:3',
             '2026-11-20 10:00:07 WRN   Unable to process file at \\\\abc-01\\abcd\\ef\\ghi\\12345\\input.txt for daily job.',
             '2026-11-20 10:00:08 ERROR Failed at \\\\abc-01\\data$\\app.ts:12',
+            '2026-11-20 10:00:09 ERROR Failed at "my app/a & b (1).ts:12"',
         ].join('\n') + '\n');
         logDocument = await vscode.workspace.openTextDocument(vscode.Uri.file(logFile));
 
@@ -70,6 +74,13 @@ describe('FilePathLinkProvider', () => {
         expect(links.get(2)).toEqual([`${target}:42:7 -> ${fileUri('L42,7')}`]);
         expect(links.get(3)).toEqual([`src/app.ts:12 -> ${fileUri('L12')}`]);
         expect(links.get(4)).toEqual([`src/app.ts(30,5) -> ${fileUri('L30,5')}`]);
+    });
+
+    it('links paths with spaces in quotes.', async () => {
+        const links = await linksByLine();
+
+        const uri = vscode.Uri.file(path.join(tempFolder, 'my app', 'a & b (1).ts')).with({ fragment: 'L12' });
+        expect(links.get(10)).toEqual([`my app/a & b (1).ts:12 -> ${uri.toString(true)}`]);
     });
 
     it('keeps the link of a file URL, with its line number.', async () => {

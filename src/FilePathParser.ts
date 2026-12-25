@@ -18,7 +18,8 @@ export interface FilePathMatch {
 // (\p{M}) are for accents that are stored as separate characters, as in file names from macOS.
 const word = String.raw`\p{L}\p{M}\p{N}_`;
 
-// One folder or file name. Spaces aren't allowed, since there's no way to tell where a path with spaces starts.
+// One folder or file name, in a path without quotes. Spaces aren't allowed, since there's no way to tell where a
+// path with spaces starts.
 const segment = String.raw`[${word}.\-@+~]+`;
 
 // The start of an absolute or explicitly relative path: C:\ or C:/, \\server\share\, / or ./ and ../
@@ -32,10 +33,21 @@ const filePath = String.raw`(?:${root}(?:${segment}[\\/])*|(?:${segment}[\\/])+)
 
 // The line and column after a path, in the formats of compilers and stack traces:
 //   path:42  path:42:7  path(42)  path(42,7)  path:line 42 (.NET)  "path", line 42 (Python)
-const position = String.raw`(?::line\s+(\d+)|:(\d+)(?::(\d+))?|\((\d+)(?:,\s*(\d+))?\)|",\s*line\s+(\d+))?`;
+const position = String.raw`(?::line\s+(\d+)|:(\d+)(?::(\d+))?|\((\d+)(?:,\s*(\d+))?\)|["'],\s*line\s+(\d+))?`;
 
-// A path doesn't start in the middle of a word or another path.
-const pathRegex = new RegExp(String.raw`(?<![${word}.\-@+~\\/:])(${filePath})${position}`, 'gu');
+// One folder or file name in a path in quotes, which can have spaces and other characters, since the quotes show
+// where the path starts and ends. \1 is the quote that the path starts with.
+const quotedSegment = String.raw`(?:(?!\1)[^\\/:*?"<>|\r\n])+`;
+
+// A path in quotes, e.g. "C:\My Files\a.txt" or 'src/my app/a.ts:42'. The position is either before the closing
+// quote or, as in Python, after it. A quote right after a word isn't the start of a path, but an apostrophe or a
+// closing quote.
+const quotedPath = String.raw`(?<=(?<![${word}])(["']))(?!\s)`
+    + String.raw`((?:[A-Za-z]:[\\/]|\\\\${quotedSegment}[\\/]${quotedSegment}[\\/]|\/)?(?:${quotedSegment}[\\/])*${quotedSegment}\.[A-Za-z0-9]+)`
+    + String.raw`(?=(?::line\s+\d+|:\d+(?::\d+)?|\(\d+(?:,\s*\d+)?\))?\1)`;
+
+// A path without quotes doesn't start in the middle of a word or another path.
+const pathRegex = new RegExp(String.raw`(?:${quotedPath}|(?<![${word}.\-@+~\\/:])(${filePath}))${position}`, 'gu');
 
 // URLs, whose paths are handled by VS Code's own link detection.
 const urlRegex = /\b[a-z][a-z0-9+.\-]*:\/\/[^\s"'<>]+/gi;
@@ -54,6 +66,11 @@ export function findFilePaths(text: string): FilePathMatch[] {
     pathRegex.lastIndex = 0;
     let m: RegExpExecArray | null;
     while ((m = pathRegex.exec(text)) !== null) {
+        const path = m[2] ?? m[3];
+        // A bare file name in quotes isn't a path either
+        if (!/[\\/]/.test(path)) {
+            continue;
+        }
         const start = m.index;
         const end = start + m[0].length;
 
@@ -65,12 +82,12 @@ export function findFilePaths(text: string): FilePathMatch[] {
             continue;
         }
 
-        const line = toNumber(m[2] ?? m[3] ?? m[5] ?? m[7]);
-        const column = toNumber(m[4] ?? m[6]);
+        const line = toNumber(m[4] ?? m[5] ?? m[7] ?? m[9]);
+        const column = toNumber(m[6] ?? m[8]);
         result.push({
             index: start,
             length: m[0].length,
-            path: m[1],
+            path,
             line,
             column: line !== undefined ? column : undefined,
         });

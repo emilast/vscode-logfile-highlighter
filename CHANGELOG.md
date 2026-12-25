@@ -6,6 +6,8 @@
 
 * File paths with letters outside A-Z, e.g. `C:\Användare\Åsa\läsmig.txt`, are now clickable.
 
+* File paths with spaces are now clickable if they're in quotes, e.g. `"C:\My Files\a.txt"` or `'src/my app/a.ts:42'`.
+
 ### 4.1.0 - 21 November 2026
 
 * Tail mode now follows every visible log editor that shows the end of its file, not just the active one, so a log in a split editor or a floating window keeps scrolling while you work in another editor. Fixes #688.

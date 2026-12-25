@@ -75,7 +75,7 @@ File paths in log messages and stack traces are links. <kbd>Ctrl</kbd>+click (<k
 | .NET stack traces | `in C:\src\Orders\PaymentService.cs:line 87` |
 | Python stack traces | `File "/app/orders/payments.py", line 42` |
 
-A path can be absolute, or relative to the folder of the log file or a workspace folder. It needs at least one folder, such as `src/app.ts`, and only paths to files that exist become links. Turn the feature off with `"logFileHighlighter.enableFileLinks": false`.
+A path can be absolute, or relative to the folder of the log file or a workspace folder. It needs at least one folder, such as `src/app.ts`, and only paths to files that exist become links. Paths with spaces need quotes around them, such as `"C:\My Files\a.txt"`. Turn the feature off with `"logFileHighlighter.enableFileLinks": false`.
 
 Paths on Windows network shares, such as `\\server\share\logs\input.txt`, are links too. VS Code only opens files on servers that you have allowed. If the server isn't allowed yet, the link shows a message with a button that opens the `security.allowedUNCHosts` setting. Add the server's name there and restart VS Code. Until then, the paths are links even if the files don't exist, since the extension can't check them.
 
