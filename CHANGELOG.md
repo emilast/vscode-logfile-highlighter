@@ -1,6 +1,6 @@
 # Change Log
 
-### Unreleased
+### 4.2.0 - 25 December 2026
 
 * Paths to files on Windows network shares, e.g. `\\server\share\logs\input.txt`, are now clickable, including hidden shares such as `\\server\data$`. VS Code only opens files on servers listed in its `security.allowedUNCHosts` setting, so if the server isn't there, the link tells you how to add it. Fixes #950.
 
