@@ -1,5 +1,43 @@
 # Change Log
 
+### Unreleased
+
+* Paths to files on Windows network shares, e.g. `\\server\share\logs\input.txt`, are now clickable, including hidden shares such as `\\server\data$`. VS Code only opens files on servers listed in its `security.allowedUNCHosts` setting, so if the server isn't there, the link tells you how to add it. Fixes #950.
+
+* File paths with letters outside A-Z, e.g. `C:\Användare\Åsa\läsmig.txt`, are now clickable.
+
+* File paths with spaces are now clickable if they're in quotes, e.g. `"C:\My Files\a.txt"` or `'src/my app/a.ts:42'`.
+
+### 4.1.0 - 21 November 2026
+
+* Tail mode now follows every visible log editor that shows the end of its file, not just the active one, so a log in a split editor or a floating window keeps scrolling while you work in another editor. Fixes #688.
+
+* File paths in log files are now clickable, and open the file at the line and column after the path, e.g. `D:\src\app\Program.cs:42`, `src/app.ts(12,5)` or the paths in .NET and Python stack traces. Only paths to files that exist become links. Turn it off with `"logFileHighlighter.enableFileLinks": false`. Fixes #502.
+
+* The extension's page on the VS Code Marketplace and Open VSX has a dark teal header that matches the icon, and the file in the icon is now centered.
+
+### 4.0.2 - 20 November 2026
+
+* The collapsible sections in the readme are now marked with "(expand)", so it's clearer that they can be opened.
+
+### 4.0.1 - 19 November 2026
+
+* Small fixes in the readme and changelog files.
+
+### 4.0.0 - 19 November 2026
+
+* The readme has been rewritten: it starts with an overview of the features, has new pictures in one color theme, and the details of custom patterns and troubleshooting are further down.
+
+* The extension is now also published to [Open VSX](https://open-vsx.org/extension/emilast/LogFileHighlighter), so it can be installed in editors that use Open VSX instead of the VS Code Marketplace, such as VSCodium, Cursor and Windsurf. Fixes #923 and #825.
+
+* New feature: Files that VS Code doesn't otherwise recognize, such as files without an extension or with an unknown extension, are detected as log files if their first line starts with a date, e.g. `2025-08-15 12:24:16`, `[2025-08-15T12:24:16Z]` or `15/08/2025 12:24`.
+
+* The project now builds with TypeScript 7.0.2, the new native compiler (previously 5.9).
+
+* Removed the deprecated TSLint linter from the development tools.
+
+* The extension is now bundled with esbuild instead of webpack, which makes builds faster and prepares for TypeScript 7.
+
 ### 3.9.0 - 15 November 2026
 
 * New feature: The `foreground`, `background` and `overviewColor` settings of custom patterns can refer to a color of the current color theme, e.g. `terminal.ansiGreen` or `editorError.foreground`, so that the highlighting matches the theme. Related to #168.

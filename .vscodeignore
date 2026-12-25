@@ -9,13 +9,15 @@ node_modules/**
 .gitignore
 .github/**
 tsconfig.json
-webpack.config.js
+esbuild.js
 content/*.gif
 content/sample.png
 jasmine.*.json
-tslint.json
 *.vsix
 **/*.ts
 **/*.map
 .eslintrc.json
 scripts/**
+content/readme/**
+.claude/**
+test-results/**

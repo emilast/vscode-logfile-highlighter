@@ -7,7 +7,7 @@
 		"Other"
 	],
 	"license": "MIT",
-	"version": "3.9.0",
+	"version": "4.1.0",
 	"bugs": {
 		"url": "https://github.com/emilast/vscode-logfile-highlighter/issues"
 	},
@@ -23,8 +23,8 @@
 		"url": "https://github.com/sponsors/emilast"
 	},
 	"galleryBanner": {
-		"color": "#e7e0d7",
-		"theme": "light"
+		"color": "#24464d",
+		"theme": "dark"
 	},
 	"extensionKind": [
 		"ui",
@@ -41,7 +41,8 @@
 				],
 				"extensions": [
 					".log"
-				]
+				],
+				"firstLine": "^\\[?(\\d{4}-\\d{2}-\\d{2}(?=T|\\b)|\\d{2}[./-]\\d{2}[./-]\\d{4}\\b)"
 			}
 		],
 		"grammars": [
@@ -185,7 +186,12 @@
 				"logFileHighlighter.enableTailMode": {
 					"type": "boolean",
 					"default": true,
-					"description": "Enable or disable the tail mode in log files. Scroll to the end of a file to activate it. The status bar will show 'Log File Tail Mode' when it is active."
+					"description": "Enable or disable the tail mode in log files. Scroll to the end of a file to activate it, in any visible editor. The status bar will show 'Log File Tail Mode' when it is active."
+				},
+				"logFileHighlighter.enableFileLinks": {
+					"type": "boolean",
+					"default": true,
+					"description": "Make file paths in log files clickable, e.g. 'C:\\src\\app\\Program.cs:42' or 'src/app.ts(12,5)'. A link opens the file at the line and column after the path. Only paths to files that exist get a link, except paths on network servers that aren't in the setting security.allowedUNCHosts, which can't be checked."
 				}
 			}
 		}
@@ -195,30 +201,27 @@
 	],
 	"scripts": {
 		"vscode:prepublish": "npm run package",
-		"compile": "webpack",
-		"watch": "webpack --watch",
-		"package": "webpack --mode production --devtool hidden-source-map",
+		"compile": "tsc -p . --noEmit && node esbuild.js",
+		"watch": "node esbuild.js --watch",
+		"package": "tsc -p . --noEmit && node esbuild.js --production",
 		"compile-tests": "tsc -p . --outDir out",
 		"watch-tests": "tsc -p . -w --outDir out",
 		"preinstall": "npx npm-force-resolutions",
-		"tslint": "tslint --project ./",
 		"unittest": "npm run compile-tests && node out/test/testRunner.js -c jasmine.unittest.json",
-		"integrationtest": "npm run compile && npm run compile-tests && node out/test/runIntegrationTests.js"
+		"integrationtest": "npm run compile && npm run compile-tests && node out/test/runIntegrationTests.js",
+		"readme-images": "npm run compile && node scripts/readme-images/run.js"
 	},
 	"devDependencies": {
 		"@types/jasmine": "^7.0.0",
-		"@types/node": "^26.6.5",
+		"@types/node": "^26.6.12",
 		"@types/vscode": "^1.146.0",
 		"@vscode/test-electron": "^3.1.0",
-		"jasmine": "^7.0.0",
+		"esbuild": "^0.28.2",
+		"jasmine": "^7.1.0",
 		"jasmine-console-reporter": "^3.1.0",
 		"jasmine-core": "^7.0.2",
 		"minimist": "^1.2.8",
-		"ts-loader": "^9.6.2",
-		"tslint": "^5.8.0",
-		"typescript": "^5.9.2",
-		"webpack": "^5.112.0",
-		"webpack-cli": "^7.2.3"
+		"typescript": "^7.1.2"
 	},
 	"dependencies": {
 		"moment": "^2.31.0"
