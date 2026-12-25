@@ -30,6 +30,79 @@ describe('FilePathParser', () => {
             ]);
         });
 
+        it('finds a network path in a sentence (#950).', () => {
+            const path = '\\\\abc-01\\abcd\\ef\\ghi\\12345\\input.txt';
+            expect(find(`[WRN] Unable to process file at ${path} for daily job.`)).toEqual([
+                { text: path, path, line: undefined, column: undefined }
+            ]);
+        });
+
+        it('finds a network path on a hidden share, whose name ends with $.', () => {
+            expect(find('Failed at \\\\server\\data$\\logs\\app.log:3')).toEqual([
+                { text: '\\\\server\\data$\\logs\\app.log:3', path: '\\\\server\\data$\\logs\\app.log', line: 3, column: undefined }
+            ]);
+        });
+
+        it('finds paths with letters outside A-Z.', () => {
+            const paths = [
+                '\\\\server\\share\\Köksgeräte\\Übersicht.txt',
+                'C:\\Användare\\Åsa\\läsmig.txt',
+                '/home/josé/日本語/файл.log',
+                'src/a\u030angstrom/a.ts', // å as a followed by a separate ring
+            ];
+            for (const path of paths) {
+                expect(find(`Failed at ${path}:12 now`)).toEqual([{ text: `${path}:12`, path, line: 12, column: undefined }]);
+            }
+        });
+
+        it('does not start or end a path in the middle of a word with letters outside A-Z.', () => {
+            expect(find('åC:\\folder\\a.ts')).toEqual([]);
+            expect(find('src/a.tså')).toEqual([]);
+        });
+
+        it('finds paths with spaces and other characters in quotes.', () => {
+            const paths = [
+                'C:\\My Files\\Q1 & Q2 (final).txt',
+                '\\\\server\\my share\\data$\\in put.txt',
+                '/home/me/my app/a.ts',
+                'src/my app/a.ts',
+                '../my app/a.ts',
+            ];
+            for (const path of paths) {
+                for (const quote of ['"', '\'']) {
+                    expect(find(`Copied ${quote}${path}${quote} to D:\\b.txt`)).toEqual([
+                        { text: path, path, line: undefined, column: undefined },
+                        { text: 'D:\\b.txt', path: 'D:\\b.txt', line: undefined, column: undefined },
+                    ]);
+                }
+            }
+        });
+
+        it('finds the position of a path in quotes.', () => {
+            const path = 'C:\\My Files\\a.ts';
+            expect(find(`at "${path}:42:7"`)).toEqual([{ text: `${path}:42:7`, path, line: 42, column: 7 }]);
+            expect(find(`at '${path}(42,7)'`)).toEqual([{ text: `${path}(42,7)`, path, line: 42, column: 7 }]);
+            expect(find(`at "${path}:line 42"`)).toEqual([{ text: `${path}:line 42`, path, line: 42, column: undefined }]);
+            expect(find(`File "${path}", line 42, in run`)).toEqual([{ text: `${path}", line 42`, path, line: 42, column: undefined }]);
+        });
+
+        it('allows an apostrophe in a path in double quotes.', () => {
+            expect(find('Read "C:\\Bob\'s files\\a.txt"').map((m) => m.path)).toEqual(['C:\\Bob\'s files\\a.txt']);
+        });
+
+        it('does not take the text between two quoted texts for a path.', () => {
+            expect(find('Job "x" read src/a.txt" and "y"').map((m) => m.path)).toEqual(['src/a.txt']);
+            expect(find('It didn\'t find src/a.txt\' here').map((m) => m.path)).toEqual(['src/a.txt']);
+        });
+
+        it('ignores file names without a folder and URLs in quotes.', () => {
+            expect(find('Read "my file.txt" and "https://example.com/my docs.html"')).toEqual([]);
+        });
+
+        it('still finds a path without spaces after a quote that is not closed.', () => {
+            expect(find('Read "src/a.txt and more').map((m) => m.path)).toEqual(['src/a.txt']);
+        });
+
         it('finds a path with a line in parentheses.', () => {
             expect(find('src/Program.cs(12): warning')).toEqual([
                 { text: 'src/Program.cs(12)', path: 'src/Program.cs', line: 12, column: undefined }

@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { FilePathLinkProvider } from '../../src/FilePathLinkProvider';
 import { activateExtension, closeAllEditors, waitFor } from './helpers';
 
 // Tests the links of the activated extension, through VS Code's link API.
@@ -19,6 +20,9 @@ describe('FilePathLinkProvider', () => {
         fs.mkdirSync(path.dirname(target));
         fs.writeFileSync(target, Array.from({ length: 80 }, (_, i) => `// line ${i + 1}`).join('\n'));
 
+        fs.mkdirSync(path.join(tempFolder, 'my app'));
+        fs.writeFileSync(path.join(tempFolder, 'my app', 'a & b (1).ts'), '');
+
         const logFile = path.join(tempFolder, 'run.log');
         fs.writeFileSync(logFile, [
             `2026-11-20 10:00:00 ERROR Failed at ${target}:42`,
@@ -28,6 +32,9 @@ describe('FilePathLinkProvider', () => {
             `2026-11-20 10:00:04 INFO  See ${fileUri('L20')}`,
             '2026-11-20 10:00:05 INFO  Missing src/missing.ts:3',
             '2026-11-20 10:00:06 INFO  Bare name app.ts:3',
+            '2026-11-20 10:00:07 WRN   Unable to process file at \\\\abc-01\\abcd\\ef\\ghi\\12345\\input.txt for daily job.',
+            '2026-11-20 10:00:08 ERROR Failed at \\\\abc-01\\data$\\app.ts:12',
+            '2026-11-20 10:00:09 ERROR Failed at "my app/a & b (1).ts:12"',
         ].join('\n') + '\n');
         logDocument = await vscode.workspace.openTextDocument(vscode.Uri.file(logFile));
 
@@ -69,6 +76,13 @@ describe('FilePathLinkProvider', () => {
         expect(links.get(4)).toEqual([`src/app.ts(30,5) -> ${fileUri('L30,5')}`]);
     });
 
+    it('links paths with spaces in quotes.', async () => {
+        const links = await linksByLine();
+
+        const uri = vscode.Uri.file(path.join(tempFolder, 'my app', 'a & b (1).ts')).with({ fragment: 'L12' });
+        expect(links.get(10)).toEqual([`my app/a & b (1).ts:12 -> ${uri.toString(true)}`]);
+    });
+
     it('keeps the link of a file URL, with its line number.', async () => {
         const links = await linksByLine();
 
@@ -80,6 +94,35 @@ describe('FilePathLinkProvider', () => {
 
         expect(links.get(6)).toBeUndefined();
         expect(links.get(7)).toBeUndefined();
+    });
+
+    it('links network paths to an explanation if VS Code is not allowed to access the server (#950).', async () => {
+        if (process.platform !== 'win32') {
+            pending('Network paths only exist on Windows.');
+        }
+
+        const links = await linksByLine();
+
+        expect(links.get(8)).toEqual(['\\\\abc-01\\abcd\\ef\\ghi\\12345\\input.txt -> command:logFileHighlighter.explainBlockedHost?["abc-01"]']);
+        expect(links.get(9)).toEqual(['\\\\abc-01\\data$\\app.ts:12 -> command:logFileHighlighter.explainBlockedHost?["abc-01"]']);
+    });
+
+    it('registers the command of the links to blocked network paths (#950).', async () => {
+        expect(await vscode.commands.getCommands()).toContain('logFileHighlighter.explainBlockedHost');
+    });
+
+    it('explains how to allow a server, and opens the setting for it (#950).', async () => {
+        // Called directly, since the message of the activated extension can't be replaced from a test, and pressing
+        // its button could press the button of another message instead, such as one that restarts VS Code.
+        await closeAllEditors();
+        const showMessage = spyOn(vscode.window, 'showWarningMessage') as jasmine.Spy;
+        showMessage.and.resolveTo('Open Settings');
+
+        await FilePathLinkProvider.explainBlockedHost('abc-01');
+
+        expect(showMessage.calls.count()).toBe(1);
+        expect(showMessage.calls.argsFor(0)[0]).toContain("'abc-01'");
+        await waitFor(() => vscode.window.tabGroups.activeTabGroup.activeTab?.label === 'Settings', 'the settings to open');
     });
 
     it('opens the file at the line and column of the link.', async () => {
