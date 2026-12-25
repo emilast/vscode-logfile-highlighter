@@ -17,8 +17,9 @@ export interface FilePathMatch {
 // One folder or file name. Spaces aren't allowed, since there's no way to tell where a path with spaces starts.
 const segment = String.raw`[\w.\-@+~]+`;
 
-// The start of an absolute or explicitly relative path: C:\ or C:/, \\server, / or ./ and ../
-const root = String.raw`(?:[A-Za-z]:[\\/]|\\\\|\/|\.{1,2}[\\/])`;
+// The start of an absolute or explicitly relative path: C:\ or C:/, \\server\share\, / or ./ and ../
+// The name of a hidden network share ends with a $, e.g. \\server\data$\.
+const root = String.raw`(?:[A-Za-z]:[\\/]|\\\\${segment}[\\/]${segment}\$?[\\/]|\/|\.{1,2}[\\/])`;
 
 // A path is either a root followed by any number of folders, or at least one folder, followed by a file
 // name with an extension. A bare file name like "Program.cs" isn't a path, since it can't be found without

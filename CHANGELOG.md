@@ -1,5 +1,9 @@
 # Change Log
 
+### Unreleased
+
+* Paths to files on Windows network shares, e.g. `\\server\share\logs\input.txt`, are now clickable, including hidden shares such as `\\server\data$`. VS Code only opens files on servers listed in its `security.allowedUNCHosts` setting, so if the server isn't there, the link tells you how to add it. Fixes #950.
+
 ### 4.1.0 - 21 November 2026
 
 * Tail mode now follows every visible log editor that shows the end of its file, not just the active one, so a log in a split editor or a floating window keeps scrolling while you work in another editor. Fixes #688.

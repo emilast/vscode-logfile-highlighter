@@ -30,6 +30,19 @@ describe('FilePathParser', () => {
             ]);
         });
 
+        it('finds a network path in a sentence (#950).', () => {
+            const path = '\\\\abc-01\\abcd\\ef\\ghi\\12345\\input.txt';
+            expect(find(`[WRN] Unable to process file at ${path} for daily job.`)).toEqual([
+                { text: path, path, line: undefined, column: undefined }
+            ]);
+        });
+
+        it('finds a network path on a hidden share, whose name ends with $.', () => {
+            expect(find('Failed at \\\\server\\data$\\logs\\app.log:3')).toEqual([
+                { text: '\\\\server\\data$\\logs\\app.log:3', path: '\\\\server\\data$\\logs\\app.log', line: 3, column: undefined }
+            ]);
+        });
+
         it('finds a path with a line in parentheses.', () => {
             expect(find('src/Program.cs(12): warning')).toEqual([
                 { text: 'src/Program.cs(12)', path: 'src/Program.cs', line: 12, column: undefined }

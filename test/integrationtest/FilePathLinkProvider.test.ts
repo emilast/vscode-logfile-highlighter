@@ -28,6 +28,8 @@ describe('FilePathLinkProvider', () => {
             `2026-11-20 10:00:04 INFO  See ${fileUri('L20')}`,
             '2026-11-20 10:00:05 INFO  Missing src/missing.ts:3',
             '2026-11-20 10:00:06 INFO  Bare name app.ts:3',
+            '2026-11-20 10:00:07 WRN   Unable to process file at \\\\abc-01\\abcd\\ef\\ghi\\12345\\input.txt for daily job.',
+            '2026-11-20 10:00:08 ERROR Failed at \\\\abc-01\\data$\\app.ts:12',
         ].join('\n') + '\n');
         logDocument = await vscode.workspace.openTextDocument(vscode.Uri.file(logFile));
 
@@ -81,6 +83,46 @@ describe('FilePathLinkProvider', () => {
         expect(links.get(6)).toBeUndefined();
         expect(links.get(7)).toBeUndefined();
     });
+
+    it('links network paths to an explanation if VS Code is not allowed to access the server (#950).', async () => {
+        if (process.platform !== 'win32') {
+            pending('Network paths only exist on Windows.');
+        }
+
+        const links = await linksByLine();
+
+        expect(links.get(8)).toEqual(['\\\\abc-01\\abcd\\ef\\ghi\\12345\\input.txt -> command:logFileHighlighter.explainBlockedHost?["abc-01"]']);
+        expect(links.get(9)).toEqual(['\\\\abc-01\\data$\\app.ts:12 -> command:logFileHighlighter.explainBlockedHost?["abc-01"]']);
+    });
+
+    it('opens the setting for allowed servers from the message of a blocked network path (#950).', async () => {
+        if (process.platform !== 'win32') {
+            pending('Network paths only exist on Windows.');
+        }
+
+        // Arrange
+        await closeAllEditors();
+        const logEditor = await vscode.window.showTextDocument(logDocument);
+        const line = 7; // \\abc-01\abcd\ef\ghi\12345\input.txt
+        const character = logDocument.lineAt(line).text.indexOf('abcd');
+        logEditor.selection = new vscode.Selection(line, character, line, character);
+        await vscode.commands.executeCommand('notifications.clearAll');
+        const isSettingsOpen = () => vscode.window.tabGroups.activeTabGroup.activeTab?.label === 'Settings';
+
+        // Act: click the link and then the button of the message. The editor finds its links a moment after it's
+        // opened, so try until the link is there.
+        for (let attempt = 0; attempt < 20 && !isSettingsOpen(); attempt++) {
+            await vscode.commands.executeCommand('editor.action.openLink');
+            await new Promise((resolve) => setTimeout(resolve, 200));
+            await vscode.commands.executeCommand('notifications.focusToasts');
+            await vscode.commands.executeCommand('notification.acceptPrimaryAction');
+            await new Promise((resolve) => setTimeout(resolve, 200));
+        }
+
+        // Assert
+        await waitFor(isSettingsOpen, 'the settings to open');
+        await vscode.commands.executeCommand('notifications.clearAll');
+    }, 15000);
 
     it('opens the file at the line and column of the link.', async () => {
         // Arrange
