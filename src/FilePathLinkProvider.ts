@@ -148,7 +148,7 @@ export class FilePathLinkProvider implements vscode.DocumentLinkProvider, vscode
      * Tells the user how to allow a server. It doesn't offer to add the server to the setting, since the name
      * comes from the log, and trusting a server should be the user's own decision.
      */
-    private static async explainBlockedHost(host: string): Promise<void> {
+    public static async explainBlockedHost(host: string): Promise<void> {
         const openSettings = 'Open Settings';
         const choice = await vscode.window.showWarningMessage(
             `VS Code isn't allowed to open files on '${host}'. If you trust this server, add it to the setting security.allowedUNCHosts and restart VS Code.`,

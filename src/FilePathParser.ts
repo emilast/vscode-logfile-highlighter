@@ -14,8 +14,12 @@ export interface FilePathMatch {
     column?: number;
 }
 
+// The characters of a word, in any language, for use in a character class. \w only has the letters A-Z. The marks
+// (\p{M}) are for accents that are stored as separate characters, as in file names from macOS.
+const word = String.raw`\p{L}\p{M}\p{N}_`;
+
 // One folder or file name. Spaces aren't allowed, since there's no way to tell where a path with spaces starts.
-const segment = String.raw`[\w.\-@+~]+`;
+const segment = String.raw`[${word}.\-@+~]+`;
 
 // The start of an absolute or explicitly relative path: C:\ or C:/, \\server\share\, / or ./ and ../
 // The name of a hidden network share ends with a $, e.g. \\server\data$\.
@@ -24,14 +28,14 @@ const root = String.raw`(?:[A-Za-z]:[\\/]|\\\\${segment}[\\/]${segment}\$?[\\/]|
 // A path is either a root followed by any number of folders, or at least one folder, followed by a file
 // name with an extension. A bare file name like "Program.cs" isn't a path, since it can't be found without
 // searching the workspace.
-const filePath = String.raw`(?:${root}(?:${segment}[\\/])*|(?:${segment}[\\/])+)${segment}\.[A-Za-z0-9]+(?![\w\-\\/]|\.\w)`;
+const filePath = String.raw`(?:${root}(?:${segment}[\\/])*|(?:${segment}[\\/])+)${segment}\.[A-Za-z0-9]+(?![${word}\-\\/]|\.[${word}])`;
 
 // The line and column after a path, in the formats of compilers and stack traces:
 //   path:42  path:42:7  path(42)  path(42,7)  path:line 42 (.NET)  "path", line 42 (Python)
 const position = String.raw`(?::line\s+(\d+)|:(\d+)(?::(\d+))?|\((\d+)(?:,\s*(\d+))?\)|",\s*line\s+(\d+))?`;
 
 // A path doesn't start in the middle of a word or another path.
-const pathRegex = new RegExp(String.raw`(?<![\w.\-@+~\\/:])(${filePath})${position}`, 'g');
+const pathRegex = new RegExp(String.raw`(?<![${word}.\-@+~\\/:])(${filePath})${position}`, 'gu');
 
 // URLs, whose paths are handled by VS Code's own link detection.
 const urlRegex = /\b[a-z][a-z0-9+.\-]*:\/\/[^\s"'<>]+/gi;

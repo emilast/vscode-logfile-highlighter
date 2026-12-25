@@ -43,6 +43,23 @@ describe('FilePathParser', () => {
             ]);
         });
 
+        it('finds paths with letters outside A-Z.', () => {
+            const paths = [
+                '\\\\server\\share\\Köksgeräte\\Übersicht.txt',
+                'C:\\Användare\\Åsa\\läsmig.txt',
+                '/home/josé/日本語/файл.log',
+                'src/a\u030angstrom/a.ts', // å as a followed by a separate ring
+            ];
+            for (const path of paths) {
+                expect(find(`Failed at ${path}:12 now`)).toEqual([{ text: `${path}:12`, path, line: 12, column: undefined }]);
+            }
+        });
+
+        it('does not start or end a path in the middle of a word with letters outside A-Z.', () => {
+            expect(find('åC:\\folder\\a.ts')).toEqual([]);
+            expect(find('src/a.tså')).toEqual([]);
+        });
+
         it('finds a path with a line in parentheses.', () => {
             expect(find('src/Program.cs(12): warning')).toEqual([
                 { text: 'src/Program.cs(12)', path: 'src/Program.cs', line: 12, column: undefined }

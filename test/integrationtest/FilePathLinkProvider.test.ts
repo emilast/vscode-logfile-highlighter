@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { FilePathLinkProvider } from '../../src/FilePathLinkProvider';
 import { activateExtension, closeAllEditors, waitFor } from './helpers';
 
 // Tests the links of the activated extension, through VS Code's link API.
@@ -95,34 +96,23 @@ describe('FilePathLinkProvider', () => {
         expect(links.get(9)).toEqual(['\\\\abc-01\\data$\\app.ts:12 -> command:logFileHighlighter.explainBlockedHost?["abc-01"]']);
     });
 
-    it('opens the setting for allowed servers from the message of a blocked network path (#950).', async () => {
-        if (process.platform !== 'win32') {
-            pending('Network paths only exist on Windows.');
-        }
+    it('registers the command of the links to blocked network paths (#950).', async () => {
+        expect(await vscode.commands.getCommands()).toContain('logFileHighlighter.explainBlockedHost');
+    });
 
-        // Arrange
+    it('explains how to allow a server, and opens the setting for it (#950).', async () => {
+        // Called directly, since the message of the activated extension can't be replaced from a test, and pressing
+        // its button could press the button of another message instead, such as one that restarts VS Code.
         await closeAllEditors();
-        const logEditor = await vscode.window.showTextDocument(logDocument);
-        const line = 7; // \\abc-01\abcd\ef\ghi\12345\input.txt
-        const character = logDocument.lineAt(line).text.indexOf('abcd');
-        logEditor.selection = new vscode.Selection(line, character, line, character);
-        await vscode.commands.executeCommand('notifications.clearAll');
-        const isSettingsOpen = () => vscode.window.tabGroups.activeTabGroup.activeTab?.label === 'Settings';
+        const showMessage = spyOn(vscode.window, 'showWarningMessage') as jasmine.Spy;
+        showMessage.and.resolveTo('Open Settings');
 
-        // Act: click the link and then the button of the message. The editor finds its links a moment after it's
-        // opened, so try until the link is there.
-        for (let attempt = 0; attempt < 20 && !isSettingsOpen(); attempt++) {
-            await vscode.commands.executeCommand('editor.action.openLink');
-            await new Promise((resolve) => setTimeout(resolve, 200));
-            await vscode.commands.executeCommand('notifications.focusToasts');
-            await vscode.commands.executeCommand('notification.acceptPrimaryAction');
-            await new Promise((resolve) => setTimeout(resolve, 200));
-        }
+        await FilePathLinkProvider.explainBlockedHost('abc-01');
 
-        // Assert
-        await waitFor(isSettingsOpen, 'the settings to open');
-        await vscode.commands.executeCommand('notifications.clearAll');
-    }, 15000);
+        expect(showMessage.calls.count()).toBe(1);
+        expect(showMessage.calls.argsFor(0)[0]).toContain("'abc-01'");
+        await waitFor(() => vscode.window.tabGroups.activeTabGroup.activeTab?.label === 'Settings', 'the settings to open');
+    });
 
     it('opens the file at the line and column of the link.', async () => {
         // Arrange
